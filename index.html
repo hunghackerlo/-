@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏓 Hand Pong – Bóng Bàn Tay</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #00f5d4;
+    --accent2: #f72585;
+    --p1: #00f5d4;
+    --p2: #f72585;
+    --text: #e0e0f0;
+    --muted: #555570;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  header {
+    width: 100%;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.9);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--p1), var(--p2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .status-bar {
+    display: flex; gap: 12px; align-items: center;
+    font-size: 0.75rem; color: var(--muted);
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 1.5s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1200px;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* SCREENS */
+  .screen { width: 100%; display: none; flex-direction: column; align-items: center; gap: 20px; }
+  .screen.active { display: flex; }
+
+  /* LOBBY */
+  .lobby-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .lobby-title span { background: linear-gradient(90deg,var(--p1),var(--p2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+  .tagline { color: var(--muted); font-size: 1rem; text-align: center; }
+
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 700px;
+  }
+
+  .mode-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .mode-card:hover, .mode-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(0,245,212,0.15);
+    transform: translateY(-2px);
+  }
+  .mode-card.selected { background: rgba(0,245,212,0.05); }
+  .mode-card .icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .mode-card h3 { font-family: 'Orbitron', monospace; font-size: 0.85rem; letter-spacing: 1px; color: var(--accent); margin-bottom: 6px; }
+  .mode-card p { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+  .btn {
+    background: linear-gradient(135deg, var(--p1), #00b8a0);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 40px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,245,212,0.3); }
+  .btn.btn-p2 { background: linear-gradient(135deg, var(--p2), #a0004c); color: #fff; }
+  .btn.btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.8rem;
+    padding: 10px 24px;
+  }
+  .btn.btn-ghost:hover { border-color: var(--accent); color: var(--accent); box-shadow: none; }
+
+  /* ROOM */
+  .room-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .room-code {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,245,212,0.5);
+  }
+
+  .input-box {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: 'Orbitron', monospace;
+    font-size: 1.2rem;
+    letter-spacing: 6px;
+    text-align: center;
+    outline: none;
+    transition: border 0.2s;
+  }
+  .input-box:focus { border-color: var(--p2); }
+
+  .players-row {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .player-slot {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    min-width: 80px;
+  }
+  .player-avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    border: 2px solid var(--border);
+  }
+  .player-avatar.p1 { border-color: var(--p1); background: rgba(0,245,212,0.1); }
+  .player-avatar.p2 { border-color: var(--p2); background: rgba(247,37,133,0.1); }
+  .player-avatar.waiting { border-color: var(--border); animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .player-name { font-size: 0.72rem; color: var(--muted); }
+
+  .vs-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  /* CAMERA SETUP */
+  .camera-area {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    background: #000;
+    aspect-ratio: 4/3;
+  }
+  #setupVideo {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+    display: block;
+  }
+  .camera-overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px;
+    background: rgba(0,0,0,0.5);
+    font-size: 0.85rem;
+    color: var(--accent);
+  }
+  .camera-overlay.hidden { display: none; }
+
+  /* GAME SCREEN */
+  #gameScreen {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .game-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  #gameCanvas {
+    display: block;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #050510;
+  }
+
+  .cam-pip {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    width: 160px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid var(--accent);
+    opacity: 0.85;
+  }
+  #gameVideo {
+    width: 100%; display: block;
+    transform: scaleX(-1);
+  }
+  #handCanvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+  }
+
+  .game-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 200px;
+  }
+
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+  }
+  .score-label { font-size: 0.7rem; letter-spacing: 2px; color: var(--muted); margin-bottom: 6px; }
+  .score-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    font-weight: 900;
+  }
+  .score-num.p1c { color: var(--p1); text-shadow: 0 0 20px rgba(0,245,212,0.4); }
+  .score-num.p2c { color: var(--p2); text-shadow: 0 0 20px rgba(247,37,133,0.4); }
+
+  .info-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .info-card h4 { font-size: 0.7rem; letter-spacing: 2px; color: var(--muted); margin-bottom: 10px; }
+
+  .tip-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.75rem; color: var(--text); margin-bottom: 6px;
+  }
+  .tip-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px 32px;
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+    display: flex; flex-direction: column; gap: 16px; align-items: center;
+  }
+  .modal-title { font-family: 'Orbitron', monospace; font-size: 1.5rem; font-weight: 900; }
+  .modal-sub { color: var(--muted); font-size: 0.85rem; }
+  .winner-icon { font-size: 4rem; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 24px;
+    font-size: 0.85rem; color: var(--text);
+    transition: transform 0.3s; z-index: 300;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  .divider { width: 100%; height: 1px; background: var(--border); }
+
+  /* Loading bar */
+  .load-bar {
+    width: 100%; height: 4px; background: var(--border);
+    border-radius: 2px; overflow: hidden;
+  }
+  .load-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--p1), var(--p2));
+    transition: width 0.4s;
+  }
+
+  #countdown {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 6rem; font-weight: 900;
+    color: white;
+    text-shadow: 0 0 40px rgba(0,245,212,0.8);
+    pointer-events: none;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏓 HAND PONG</div>
+  <div class="status-bar">
+    <div class="dot" id="camDot"></div>
+    <span id="camStatus">Camera chưa bật</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- LOBBY SCREEN -->
+  <div class="screen active" id="lobbyScreen">
+    <div class="lobby-title">Điều khiển bằng <span>bàn tay</span></div>
+    <p class="tagline">Dùng camera nhận diện tay – không cần bàn phím, không cần chuột</p>
+
+    <div class="modes-grid">
+      <div class="mode-card selected" onclick="selectMode(this,'classic')">
+        <div class="icon">🏓</div>
+        <h3>CLASSIC</h3>
+        <p>Bóng bàn cổ điển. Ai đạt 11 điểm trước thắng.</p>
+      </div>
+      <div class="mode-card" onclick="selectMode(this,'speed')">
+        <div class="icon">⚡</div>
+        <h3>SPEED UP</h3>
+        <p>Bóng tăng tốc liên tục. Thời gian 60 giây.</p>
+      </div>
+      <div class="mode-card" onclick="selectMode(this,'chaos')">
+        <div class="icon">🌀</div>
+        <h3>CHAOS</h3>
+        <p>Nhiều bóng cùng lúc, vợt nhỏ dần. Ai sống sót?</p>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+      <button class="btn" onclick="showCreateRoom()">TẠO PHÒNG</button>
+      <button class="btn btn-p2" onclick="showJoinRoom()">VÀO PHÒNG</button>
+    </div>
+    <button class="btn btn-ghost" onclick="startSolo()">Chơi một mình (luyện tập)</button>
+  </div>
+
+  <!-- CREATE ROOM SCREEN -->
+  <div class="screen" id="createScreen">
+    <div class="room-box">
+      <h2 style="font-family:'Orbitron',monospace;font-size:1rem;letter-spacing:2px;color:var(--muted)">MÃ PHÒNG CỦA BẠN</h2>
+      <div class="room-code" id="roomCodeDisplay">----</div>
+      <p style="font-size:0.8rem;color:var(--muted);text-align:center">Gửi mã này cho bạn bè để họ tham gia</p>
+
+      <div class="players-row">
+        <div class="player-slot">
+          <div class="player-avatar p1">🙂</div>
+          <span class="player-name" style="color:var(--p1)">Bạn (P1)</span>
+        </div>
+        <div class="vs-label">VS</div>
+        <div class="player-slot">
+          <div class="player-avatar waiting">⌛</div>
+          <span class="player-name">Đang chờ...</span>
+        </div>
+      </div>
+
+      <div class="load-bar"><div class="load-fill" id="waitBar"></div></div>
+      <p style="font-size:0.75rem;color:var(--muted)" id="waitMsg">Chờ người chơi 2 tham gia...</p>
+
+      <div style="display:flex;gap:10px;">
+        <button class="btn" onclick="copyRoomCode()">📋 SAO CHÉP MÃ</button>
+        <button class="btn btn-ghost" onclick="showScreen('lobbyScreen')">← QUAY LẠI</button>
+      </div>
+    </div>
+    <p style="font-size:0.75rem;color:var(--muted);text-align:center;max-width:400px">
+      💡 <b>Demo mode:</b> Trong phiên bản này, nhấn "Chơi một mình" để thử game ngay. Để chơi online thật sự cần deploy server WebSocket.
+    </p>
+    <button class="btn" style="margin-top:8px" onclick="startGameAsSolo()">▶ BẮT ĐẦU DEMO</button>
+  </div>
+
+  <!-- JOIN ROOM SCREEN -->
+  <div class="screen" id="joinScreen">
+    <div class="room-box">
+      <h2 style="font-family:'Orbitron',monospace;font-size:1rem;letter-spacing:2px;color:var(--muted)">NHẬP MÃ PHÒNG</h2>
+      <input class="input-box" id="joinCodeInput" maxlength="4" placeholder="XXXX" oninput="this.value=this.value.toUpperCase()">
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-p2" onclick="joinRoom()">VÀO PHÒNG</button>
+        <button class="btn btn-ghost" onclick="showScreen('lobbyScreen')">← QUAY LẠI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="gameScreen">
+    <div class="game-wrap">
+      <canvas id="gameCanvas" width="640" height="480"></canvas>
+      <div id="countdown"></div>
+      <div class="cam-pip">
+        <video id="gameVideo" autoplay playsinline muted></video>
+        <canvas id="handCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="game-sidebar">
+      <div class="score-card">
+        <div class="score-label" style="color:var(--p1)">● NGƯỜI CHƠI 1</div>
+        <div class="score-num p1c" id="score1">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-label" style="color:var(--p2)">● NGƯỜI CHƠI 2</div>
+        <div class="score-num p2c" id="score2">0</div>
+      </div>
+      <div class="info-card">
+        <h4>CÁCH CHƠI</h4>
+        <div class="tip-row"><div class="tip-dot" style="background:var(--p1)"></div>Di chuyển bàn tay lên/xuống để điều khiển vợt</div>
+        <div class="tip-row"><div class="tip-dot" style="background:var(--accent)"></div>P1 = tay trái | P2 = tay phải</div>
+        <div class="tip-row"><div class="tip-dot" style="background:var(--muted)"></div>11 điểm để thắng</div>
+      </div>
+      <div class="info-card" id="modeInfo">
+        <h4>CHẾ ĐỘ</h4>
+        <div id="modeDesc" style="font-size:0.8rem;color:var(--text)">Classic – 11 điểm</div>
+      </div>
+      <button class="btn btn-ghost" onclick="endGame()">⏹ KẾT THÚC</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- Result Modal -->
+<div class="modal-overlay" id="resultModal">
+  <div class="modal">
+    <div class="winner-icon" id="winnerIcon">🏆</div>
+    <div class="modal-title" id="winnerTitle">NGƯỜI CHƠI 1 THẮNG!</div>
+    <div class="modal-sub" id="winnerSub">Điểm: 11 – 7</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+      <button class="btn" onclick="playAgain()">CHƠI LẠI</button>
+      <button class="btn btn-ghost" onclick="showScreen('lobbyScreen');closeModal()">VỀ LOBBY</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Đã sao chép!</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
+<script>
+// ========== STATE ==========
+let currentMode = 'classic';
+let roomCode = '';
+let gameRunning = false;
+let animFrame;
+let mpCamera = null;
+let handsModel = null;
+let cameraStream = null;
+
+// Hand positions (normalized 0-1)
+let hand1Y = 0.5; // left hand → P1
+let hand2Y = 0.5; // right hand → P2
+let handDetected = [false, false];
+
+// Game state
+const CANVAS_W = 640, CANVAS_H = 480;
+const PADDLE_W = 12, PADDLE_H = 80;
+const BALL_RADIUS = 8;
+
+let game = {
+  ball: { x: CANVAS_W/2, y: CANVAS_H/2, vx: 0, vy: 0, speed: 5 },
+  p1: { y: CANVAS_H/2, score: 0 },
+  p2: { y: CANVAS_H/2, score: 0 },
+  balls: [], // chaos mode
+  startTime: 0,
+  state: 'idle' // idle, countdown, playing, ended
+};
+
+// ========== SCREENS ==========
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function selectMode(el, mode) {
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  currentMode = mode;
+}
+
+// ========== ROOM ==========
+function genCode() {
+  return Math.random().toString(36).substring(2,6).toUpperCase();
+}
+
+function showCreateRoom() {
+  roomCode = genCode();
+  document.getElementById('roomCodeDisplay').textContent = roomCode;
+  showScreen('createScreen');
+  // Simulate waiting
+  let progress = 0;
+  const bar = document.getElementById('waitBar');
+  const msg = document.getElementById('waitMsg');
+}
+
+function showJoinRoom() {
+  showScreen('joinScreen');
+}
+
+function joinRoom() {
+  const code = document.getElementById('joinCodeInput').value.trim();
+  if(code.length !== 4) { showToast('Mã phòng phải đủ 4 ký tự'); return; }
+  showToast('Đang kết nối... (Demo mode)');
+  setTimeout(() => startGameAsSolo(), 1200);
+}
+
+function copyRoomCode() {
+  navigator.clipboard.writeText(roomCode).then(() => showToast('Đã sao chép mã phòng: ' + roomCode));
+}
+
+function startSolo() {
+  showScreen('createScreen');
+  setTimeout(() => startGameAsSolo(), 300);
+}
+
+// ========== CAMERA ==========
+async function initCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { width:640, height:480, facingMode:'user' } });
+    const setupVid = document.getElementById('setupVideo');
+    if (setupVid) setupVid.srcObject = cameraStream;
+
+    const gameVid = document.getElementById('gameVideo');
+    gameVid.srcObject = cameraStream;
+
+    document.getElementById('camDot').classList.add('active');
+    document.getElementById('camStatus').textContent = 'Camera đang hoạt động';
+
+    await initMediaPipe(gameVid);
+    return true;
+  } catch(e) {
+    document.getElementById('camStatus').textContent = 'Không thể bật camera';
+    showToast('⚠️ Cho phép truy cập camera để điều khiển bằng tay');
+    return false;
+  }
+}
+
+async function initMediaPipe(videoEl) {
+  handsModel = new Hands({locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+  handsModel.setOptions({
+    maxNumHands: 2,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.7,
+    minTrackingConfidence: 0.5
+  });
+
+  handsModel.onResults(onHandResults);
+
+  mpCamera = new Camera(videoEl, {
+    onFrame: async () => { if(handsModel) await handsModel.send({image: videoEl}); },
+    width: 320, height: 240
+  });
+  mpCamera.start();
+}
+
+function onHandResults(results) {
+  const hCanvas = document.getElementById('handCanvas');
+  const ctx = hCanvas.getContext('2d');
+  const vid = document.getElementById('gameVideo');
+  hCanvas.width = vid.offsetWidth;
+  hCanvas.height = vid.offsetHeight;
+  ctx.clearRect(0,0,hCanvas.width,hCanvas.height);
+
+  handDetected = [false, false];
+
+  if (!results.multiHandLandmarks) return;
+
+  results.multiHandLandmarks.forEach((landmarks, i) => {
+    const handedness = results.multiHandedness[i].label; // 'Left' or 'Right'
+    // Camera is mirrored so Left hand appears on right side of screen
+    // Wrist Y position (landmark 0)
+    const wristY = landmarks[0].y; // 0=top, 1=bottom
+
+    if (handedness === 'Right') {
+      // User's right hand → appears on LEFT of mirrored camera → P1
+      hand1Y = wristY;
+      handDetected[0] = true;
+    } else {
+      // User's left hand → appears on RIGHT → P2
+      hand2Y = wristY;
+      handDetected[1] = true;
+    }
+
+    // Draw skeleton on pip
+    drawConnectors(ctx, landmarks, HAND_CONNECTIONS,
+      { color: handedness === 'Right' ? '#00f5d4' : '#f72585', lineWidth: 1.5 });
+    drawLandmarks(ctx, landmarks,
+      { color: '#fff', lineWidth: 0.5, radius: 2 });
+  });
+}
+
+// ========== GAME LOGIC ==========
+async function startGameAsSolo() {
+  showScreen('gameScreen');
+  updateModeInfo();
+  await initCamera();
+  resetGame();
+  countdown(3, () => {
+    game.state = 'playing';
+    gameRunning = true;
+    game.startTime = Date.now();
+    gameLoop();
+  });
+}
+
+function updateModeInfo() {
+  const desc = {classic:'Classic – 11 điểm thắng', speed:'Speed Up – 60 giây, bóng tăng tốc', chaos:'Chaos – nhiều bóng, vợt thu nhỏ'};
+  document.getElementById('modeDesc').textContent = desc[currentMode] || 'Classic';
+}
+
+function resetGame() {
+  game.p1.score = 0;
+  game.p2.score = 0;
+  game.ball.speed = currentMode === 'speed' ? 4 : currentMode === 'chaos' ? 5 : 4.5;
+  document.getElementById('score1').textContent = '0';
+  document.getElementById('score2').textContent = '0';
+  resetBall();
+  if (currentMode === 'chaos') initChaosBalls();
+}
+
+function resetBall(dir = 0) {
+  game.ball.x = CANVAS_W / 2;
+  game.ball.y = CANVAS_H / 2;
+  const angle = (Math.random() * 0.6 - 0.3);
+  const d = dir === 0 ? (Math.random() > 0.5 ? 1 : -1) : dir;
+  game.ball.vx = d * game.ball.speed * Math.cos(angle);
+  game.ball.vy = game.ball.speed * Math.sin(angle);
+}
+
+function initChaosBalls() {
+  game.balls = [];
+  for(let i=0;i<3;i++) {
+    const angle = Math.random() * Math.PI * 2;
+    game.balls.push({
+      x: CANVAS_W/2 + (Math.random()-0.5)*100,
+      y: CANVAS_H/2 + (Math.random()-0.5)*100,
+      vx: Math.cos(angle) * 4.5,
+      vy: Math.sin(angle) * 4.5,
+      speed: 4.5,
+      color: `hsl(${Math.random()*360},80%,60%)`
+    });
+  }
+}
+
+function countdown(n, cb) {
+  const el = document.getElementById('countdown');
+  el.style.opacity = '1';
+  el.textContent = n;
+  if(n <= 0) { el.textContent = 'GO!'; setTimeout(() => { el.style.opacity='0'; cb(); }, 700); return; }
+  setTimeout(() => countdown(n-1, cb), 1000);
+}
+
+function gameLoop() {
+  if(!gameRunning) return;
+  update();
+  render();
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+function update() {
+  const paddleH = currentMode === 'chaos' ? 60 : PADDLE_H;
+  const maxY = CANVAS_H - paddleH/2;
+  const minY = paddleH/2;
+
+  // Move paddles from hand Y (smooth)
+  const t1 = hand1Y * CANVAS_H;
+  const t2 = hand2Y * CANVAS_H;
+  game.p1.y += (Math.max(minY, Math.min(maxY, t1)) - game.p1.y) * 0.2;
+  game.p2.y += (Math.max(minY, Math.min(maxY, t2)) - game.p2.y) * 0.2;
+
+  if(currentMode === 'speed') {
+    const elapsed = (Date.now() - game.startTime) / 1000;
+    if(elapsed >= 60) { checkWinner(true); return; }
+  }
+
+  if(currentMode === 'chaos') {
+    game.balls.forEach(b => updateBall(b, paddleH));
+  } else {
+    updateBall(game.ball, paddleH);
+    if(currentMode === 'speed') {
+      // Gradually increase speed
+      const spd = 4 + (Date.now() - game.startTime)/6000;
+      const mag = Math.sqrt(game.ball.vx**2 + game.ball.vy**2);
+      game.ball.vx = game.ball.vx/mag * spd;
+      game.ball.vy = game.ball.vy/mag * spd;
+    }
+  }
+}
+
+function updateBall(ball, paddleH) {
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  // Top/bottom bounce
+  if(ball.y - BALL_RADIUS < 0) { ball.y = BALL_RADIUS; ball.vy = Math.abs(ball.vy); }
+  if(ball.y + BALL_RADIUS > CANVAS_H) { ball.y = CANVAS_H - BALL_RADIUS; ball.vy = -Math.abs(ball.vy); }
+
+  const pH = paddleH / 2;
+
+  // P1 paddle (left)
+  if(ball.x - BALL_RADIUS < PADDLE_W + 16 && ball.x > 10) {
+    if(Math.abs(ball.y - game.p1.y) < pH) {
+      ball.vx = Math.abs(ball.vx) * 1.05;
+      ball.vy += (ball.y - game.p1.y) / pH * 2;
+      ball.x = PADDLE_W + 16 + BALL_RADIUS;
+    }
+  }
+
+  // P2 paddle (right)
+  if(ball.x + BALL_RADIUS > CANVAS_W - PADDLE_W - 16 && ball.x < CANVAS_W - 10) {
+    if(Math.abs(ball.y - game.p2.y) < pH) {
+      ball.vx = -Math.abs(ball.vx) * 1.05;
+      ball.vy += (ball.y - game.p2.y) / pH * 2;
+      ball.x = CANVAS_W - PADDLE_W - 16 - BALL_RADIUS;
+    }
+  }
+
+  // Score
+  if(ball.x < 0) {
+    game.p2.score++;
+    document.getElementById('score2').textContent = game.p2.score;
+    checkWinner();
+    if(gameRunning) resetBall(1);
+  }
+  if(ball.x > CANVAS_W) {
+    game.p1.score++;
+    document.getElementById('score1').textContent = game.p1.score;
+    checkWinner();
+    if(gameRunning) resetBall(-1);
+  }
+}
+
+function checkWinner(timeUp = false) {
+  const target = 11;
+  if(game.p1.score >= target || game.p2.score >= target || timeUp) {
+    let winner, icon;
+    if(timeUp) {
+      winner = game.p1.score >= game.p2.score ? 'Người chơi 1' : 'Người chơi 2';
+      icon = game.p1.score >= game.p2.score ? '🟢' : '🔴';
+    } else if(game.p1.score >= target) {
+      winner = 'Người chơi 1'; icon = '🟢';
+    } else {
+      winner = 'Người chơi 2'; icon = '🔴';
+    }
+    endGame(winner, icon);
+  }
+}
+
+function endGame(winner, icon) {
+  gameRunning = false;
+  cancelAnimationFrame(animFrame);
+  if(!winner) { showScreen('lobbyScreen'); return; }
+  document.getElementById('winnerIcon').textContent = icon || '🏆';
+  document.getElementById('winnerTitle').textContent = (winner || 'Người chơi') + ' THẮNG!';
+  document.getElementById('winnerSub').textContent = `Điểm số: ${game.p1.score} – ${game.p2.score}`;
+  document.getElementById('resultModal').classList.add('show');
+}
+
+function playAgain() {
+  closeModal();
+  resetGame();
+  countdown(3, () => {
+    game.state = 'playing';
+    gameRunning = true;
+    game.startTime = Date.now();
+    gameLoop();
+  });
+}
+
+function closeModal() {
+  document.getElementById('resultModal').classList.remove('show');
+}
+
+// ========== RENDER ==========
+function render() {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#050510';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Center line
+  ctx.setLineDash([8, 12]);
+  ctx.strokeStyle = '#1a1a30';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(CANVAS_W/2, 0);
+  ctx.lineTo(CANVAS_W/2, CANVAS_H);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Timer (speed mode)
+  if(currentMode === 'speed' && gameRunning) {
+    const elapsed = (Date.now() - game.startTime) / 1000;
+    const remaining = Math.max(0, 60 - elapsed);
+    ctx.fillStyle = remaining < 10 ? '#f72585' : '#555570';
+    ctx.font = 'bold 14px Orbitron, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`⏱ ${remaining.toFixed(1)}s`, CANVAS_W/2, 24);
+  }
+
+  const paddleH = currentMode === 'chaos' ? 60 : PADDLE_H;
+
+  // P1 Paddle
+  drawPaddle(ctx, 16, game.p1.y, PADDLE_W, paddleH, '#00f5d4', handDetected[0]);
+
+  // P2 Paddle
+  drawPaddle(ctx, CANVAS_W - 16 - PADDLE_W, game.p2.y, PADDLE_W, paddleH, '#f72585', handDetected[1]);
+
+  // Ball(s)
+  if(currentMode === 'chaos') {
+    game.balls.forEach(b => drawBall(ctx, b.x, b.y, b.color));
+  } else {
+    drawBall(ctx, game.ball.x, game.ball.y, '#ffffff');
+  }
+
+  // Hand indicators
+  if(!handDetected[0]) drawHandHint(ctx, 80, 'P1', '#00f5d4');
+  if(!handDetected[1]) drawHandHint(ctx, CANVAS_W - 80, 'P2', '#f72585');
+}
+
+function drawPaddle(ctx, x, cy, w, h, color, active) {
+  const grd = ctx.createLinearGradient(x, cy-h/2, x+w, cy+h/2);
+  grd.addColorStop(0, color);
+  grd.addColorStop(1, color + '80');
+  ctx.fillStyle = grd;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = active ? 18 : 6;
+  ctx.beginPath();
+  ctx.roundRect(x, cy - h/2, w, h, 4);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function drawBall(ctx, x, y, color) {
+  const grd = ctx.createRadialGradient(x-2, y-2, 1, x, y, BALL_RADIUS);
+  grd.addColorStop(0, '#fff');
+  grd.addColorStop(1, color);
+  ctx.fillStyle = grd;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 20;
+  ctx.beginPath();
+  ctx.arc(x, y, BALL_RADIUS, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function drawHandHint(ctx, x, label, color) {
+  ctx.fillStyle = color + '30';
+  ctx.strokeStyle = color + '60';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4,6]);
+  ctx.strokeRect(x-30, 20, 60, CANVAS_H-40);
+  ctx.setLineDash([]);
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.fillText('✋ ' + label, x, CANVAS_H/2);
+  ctx.fillText('cần tay', x, CANVAS_H/2 + 18);
+}
+
+// ========== UTILS ==========
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ========== KEYBOARD FALLBACK ==========
+const keys = {};
+document.addEventListener('keydown', e => keys[e.key] = true);
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+// Override hand positions with keyboard if no hand detected
+setInterval(() => {
+  if(!gameRunning) return;
+  const speed = 0.02;
+  if(!handDetected[0]) {
+    if(keys['w'] || keys['W']) hand1Y = Math.max(0, hand1Y - speed);
+    if(keys['s'] || keys['S']) hand1Y = Math.min(1, hand1Y + speed);
+  }
+  if(!handDetected[1]) {
+    if(keys['ArrowUp']) hand2Y = Math.max(0, hand2Y - speed);
+    if(keys['ArrowDown']) hand2Y = Math.min(1, hand2Y + speed);
+  }
+}, 16);
+
+// ========== CANVAS RESIZE ==========
+function resizeCanvas() {
+  const canvas = document.getElementById('gameCanvas');
+  const wrap = canvas.parentElement;
+  const maxW = Math.min(640, window.innerWidth - 260);
+  const scale = maxW / 640;
+  canvas.style.width = (640 * scale) + 'px';
+  canvas.style.height = (480 * scale) + 'px';
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+</script>
+</body>
+</html>
